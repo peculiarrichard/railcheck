@@ -1,0 +1,15 @@
+:80 {
+	reverse_proxy app:8000
+}
+
+# Once a domain points at the Elastic IP, replace the block above with:
+#
+#   example.com {
+#       reverse_proxy app:8000
+#   }
+#
+# A bare port (":80") tells Caddy there's no hostname to issue a certificate
+# for, so it serves plain HTTP only. A real domain name in the site address
+# is what triggers Caddy's automatic HTTPS: it requests and renews a
+# Let's Encrypt certificate for that name on its own, and redirects HTTP to
+# HTTPS automatically. No other config changes needed to switch.

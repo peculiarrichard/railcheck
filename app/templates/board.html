@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
 <title>RailCheck — Nigerian payment rail status</title>
 <style>
   :root {
@@ -23,6 +24,7 @@
   .flash { padding: 0.6rem 0.8rem; border-radius: 6px; margin-bottom: 1rem; }
   .flash.ok { background: color-mix(in srgb, var(--healthy) 15%, transparent); }
   .flash.error { background: color-mix(in srgb, var(--down) 15%, transparent); }
+  .group-header th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--unknown); padding-top: 1rem; border-bottom: none; }
 </style>
 </head>
 <body>
@@ -42,7 +44,16 @@
     <tr><th>Rail</th><th>Last hour</th><th>Last 24h</th></tr>
   </thead>
   <tbody>
-    {% for rail in rails %}
+    <tr class="group-header"><th colspan="3">Banks</th></tr>
+    {% for rail in rails if rail.kind == "bank" %}
+    <tr>
+      <td>{{ rail.name }}</td>
+      <td><span class="badge {{ rail.status_1h }}">{{ rail.status_1h }}</span> <small>({{ rail.reports_1h }})</small></td>
+      <td><span class="badge {{ rail.status_24h }}">{{ rail.status_24h }}</span> <small>({{ rail.reports_24h }})</small></td>
+    </tr>
+    {% endfor %}
+    <tr class="group-header"><th colspan="3">Fintechs</th></tr>
+    {% for rail in rails if rail.kind == "fintech" %}
     <tr>
       <td>{{ rail.name }}</td>
       <td><span class="badge {{ rail.status_1h }}">{{ rail.status_1h }}</span> <small>({{ rail.reports_1h }})</small></td>

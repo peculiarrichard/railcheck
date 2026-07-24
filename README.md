@@ -35,24 +35,24 @@ decision — everything above is a v2 concern, justified by real usage.
 Internet
    │  HTTP/HTTPS (80/443), SSH (22)
    ▼
-┌─────────────────────────────────────────────┐
-│ EC2 (t3.micro, public subnet, Elastic IP)    │
-│                                               │
-│  ┌───────────────┐      ┌──────────────────┐ │
-│  │ FastAPI (app) │◄────►│ Postgres (db)    │ │
-│  │  Jinja2 board │      │  reports, rails  │ │
-│  └───────────────┘      └──────────────────┘ │
-│         Docker Compose, single host          │
-└─────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────┐
+│ EC2 (t3.micro, public subnet, Elastic IP)                  │
+│                                                             │
+│  ┌────────┐      ┌───────────────┐      ┌────────────────┐│
+│  │ Caddy  │◄────►│ FastAPI (app) │◄────►│ Postgres (db)  ││
+│  │ 80/443 │      │  Jinja2 board │      │ reports, rails ││
+│  └────────┘      └───────────────┘      └────────────────┘│
+│                 Docker Compose, single host                │
+└───────────────────────────────────────────────────────────┘
 ```
 
-One VPC, one public subnet, one instance. The whole app — FastAPI process
-and Postgres — runs as two containers via Docker Compose on a single
-`t3.micro`. There's no load balancer, no managed database, no container
-orchestrator. That's a deliberate ceiling, not an oversight: at this
-traffic profile, the operational cost of a distributed setup outweighs its
-benefit, and a single boring host is easier to reason about and cheaper to
-run.
+One VPC, one public subnet, one instance. The whole app — a reverse proxy,
+the FastAPI process, and Postgres — runs as three containers via Docker
+Compose on a single `t3.micro`. There's no load balancer, no managed
+database, no container orchestrator. That's a deliberate ceiling, not an
+oversight: at this traffic profile, the operational cost of a distributed
+setup outweighs its benefit, and a single boring host is easier to reason
+about and cheaper to run.
 
 ### Application layer
 
@@ -90,11 +90,18 @@ run.
   manual step a human runs separately — the same image behaves identically
   whether it's started with `docker run`, `docker compose up`, or by EC2's
   `user_data` on first boot.
-- **Docker Compose** wires `app` and `db` together for both local
+- **Docker Compose** wires `caddy`, `app`, and `db` together for both local
   development and the deployed instance. `db` has a `pg_isready`
   healthcheck; `app` waits on it via `depends_on: condition:
   service_healthy`, so migrations never race against a Postgres that
-  hasn't finished initializing.
+  hasn't finished initializing. `app` doesn't publish its port to the host
+  at all (`expose`, not `ports`) — only `caddy` is reachable from outside
+  the Docker network, and it reverse-proxies to `app` internally.
+- **Caddy** terminates the connection on 80/443. Without a domain, it
+  serves plain HTTP — Let's Encrypt (which Caddy uses automatically) can't
+  issue a certificate for a bare IP address. Pointing a real domain at the
+  Elastic IP and swapping one line in the `Caddyfile` is all automatic
+  HTTPS needs; no other config changes.
 
 ### Infrastructure (Terraform, AWS)
 
@@ -136,7 +143,7 @@ Fastest path — the full stack, exactly as it runs in production:
 docker compose up --build
 ```
 
-Visit `http://localhost:8000`. `docker compose down -v` tears it down
+Visit `http://localhost`. `docker compose down -v` tears it down
 completely, including the database volume.
 
 Faster inner loop for active development (auto-reload, no image rebuild):
@@ -222,9 +229,10 @@ untouched — their lifecycle is intentionally independent of the app stack's.
 
 ## Known limitations
 
-- **No TLS termination yet.** The app is served over plain HTTP on the
-  Elastic IP. A reverse proxy (Caddy) terminating HTTPS is the natural next
-  step and isn't in this repo yet.
+- **No TLS yet, by necessity rather than choice.** Caddy is in place and
+  terminates the connection, but automatic HTTPS needs a real domain name —
+  Let's Encrypt won't issue a certificate for a bare IP. Until a domain is
+  pointed at the Elastic IP, the site is plain HTTP.
 - **Single instance, no failover.** Acceptable at current scale; a
   regional outage or instance failure takes the whole board down until
   it's manually recovered.

@@ -33,3 +33,8 @@ variable "repo_url" {
   description = "Public GitHub repo the instance clones at boot to get the app code"
   default     = "https://github.com/peculiarrichard/railcheck.git"
 }
+
+variable "alert_email" {
+  type        = string
+  description = "Email address subscribed to the instance health alarm (SNS). AWS sends a confirmation email that must be clicked before alerts actually deliver."
+}
