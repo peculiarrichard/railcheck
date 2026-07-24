@@ -10,21 +10,64 @@
     color-scheme: light dark;
     --healthy: #1a7f37; --degraded: #9a6700; --down: #cf222e; --unknown: #6e7781;
   }
-  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; }
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; overflow-x: hidden; }
   h1 { font-size: 1.3rem; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
-  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #8884; }
+  h2 { font-size: 1.05rem; margin: 0 0 0.9rem; }
+  .table-scroll { overflow-x: auto; margin-bottom: 2rem; }
+  table { width: 100%; min-width: 26rem; border-collapse: collapse; }
+  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #8884; white-space: nowrap; }
   .badge { font-weight: 600; }
   .healthy { color: var(--healthy); }
   .degraded { color: var(--degraded); }
   .down { color: var(--down); }
   .unknown { color: var(--unknown); }
-  form { display: flex; flex-direction: column; gap: 0.6rem; max-width: 20rem; }
-  fieldset { border: 1px solid #8884; border-radius: 6px; }
   .flash { padding: 0.6rem 0.8rem; border-radius: 6px; margin-bottom: 1rem; }
   .flash.ok { background: color-mix(in srgb, var(--healthy) 15%, transparent); }
   .flash.error { background: color-mix(in srgb, var(--down) 15%, transparent); }
   .group-header th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--unknown); padding-top: 1rem; border-bottom: none; }
+
+  .report-card { border: 1px solid #8884; border-radius: 10px; padding: 1.1rem 1.3rem 1.3rem; margin-bottom: 2rem; }
+  form { display: flex; flex-direction: column; gap: 1rem; }
+  form label { font-weight: 600; font-size: 0.9rem; }
+  form > label { margin-bottom: -0.5rem; }
+  select, button { font: inherit; }
+  select {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid #8884;
+    border-radius: 6px;
+    background: canvas;
+    color: inherit;
+  }
+  select:focus-visible { outline: 2px solid var(--unknown); outline-offset: 1px; }
+  fieldset {
+    border: 1px solid #8884;
+    border-radius: 6px;
+    padding: 0.7rem 0.9rem;
+    display: flex;
+    gap: 1.1rem;
+    flex-wrap: wrap;
+  }
+  legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.3rem; }
+  fieldset label {
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    text-transform: capitalize;
+    cursor: pointer;
+  }
+  button[type="submit"] {
+    padding: 0.65rem 1.1rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--healthy);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    align-self: flex-start;
+  }
+  button[type="submit"]:hover { filter: brightness(0.92); }
+  button[type="submit"]:focus-visible { outline: 2px solid var(--unknown); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -39,6 +82,44 @@
   <p class="flash error">That rail wasn't recognized.</p>
 {% endif %}
 
+<div class="report-card">
+  <h2>Report a transfer</h2>
+  <form method="post" action="/reports">
+    <label for="rail_slug">Bank / fintech</label>
+    <select name="rail_slug" id="rail_slug" required>
+      <optgroup label="Banks">
+        {% for rail in rails if rail.kind == "bank" %}
+        <option value="{{ rail.slug }}">{{ rail.name }}</option>
+        {% endfor %}
+      </optgroup>
+      <optgroup label="Fintechs">
+        {% for rail in rails if rail.kind == "fintech" %}
+        <option value="{{ rail.slug }}">{{ rail.name }}</option>
+        {% endfor %}
+      </optgroup>
+    </select>
+
+    <fieldset>
+      <legend>What happened?</legend>
+      {% for s in statuses %}
+      <label><input type="radio" name="status" value="{{ s }}" required> {{ s }}</label>
+      {% endfor %}
+    </fieldset>
+
+    <label for="channel">Channel (optional)</label>
+    <select name="channel" id="channel">
+      <option value="">—</option>
+      {% for c in channels %}
+      <option value="{{ c }}">{{ c }}</option>
+      {% endfor %}
+    </select>
+
+    <button type="submit">Submit report</button>
+  </form>
+</div>
+
+<h2>Status board</h2>
+<div class="table-scroll">
 <table>
   <thead>
     <tr><th>Rail</th><th>Last hour</th><th>Last 24h</th></tr>
@@ -62,39 +143,6 @@
     {% endfor %}
   </tbody>
 </table>
-
-<h2>Report a transfer</h2>
-<form method="post" action="/reports">
-  <label for="rail_slug">Bank / fintech</label>
-  <select name="rail_slug" id="rail_slug" required>
-    <optgroup label="Banks">
-      {% for rail in rails if rail.kind == "bank" %}
-      <option value="{{ rail.slug }}">{{ rail.name }}</option>
-      {% endfor %}
-    </optgroup>
-    <optgroup label="Fintechs">
-      {% for rail in rails if rail.kind == "fintech" %}
-      <option value="{{ rail.slug }}">{{ rail.name }}</option>
-      {% endfor %}
-    </optgroup>
-  </select>
-
-  <fieldset>
-    <legend>What happened?</legend>
-    {% for s in statuses %}
-    <label><input type="radio" name="status" value="{{ s }}" required> {{ s }}</label>
-    {% endfor %}
-  </fieldset>
-
-  <label for="channel">Channel (optional)</label>
-  <select name="channel" id="channel">
-    <option value="">—</option>
-    {% for c in channels %}
-    <option value="{{ c }}">{{ c }}</option>
-    {% endfor %}
-  </select>
-
-  <button type="submit">Submit report</button>
-</form>
+</div>
 </body>
 </html>

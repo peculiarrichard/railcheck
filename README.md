@@ -129,6 +129,13 @@ about and cheaper to run.
 - **Remote state**: an S3 backend using Terraform's native `use_lockfile`
   locking (Terraform 1.10+) — no DynamoDB lock table, which is the now-
   deprecated pattern older guides still show.
+- **Monitoring**: a CloudWatch alarm on the instance's `StatusCheckFailed`
+  metric (AWS's built-in system+instance health check, no agent required),
+  firing after two consecutive failed checks. Alarm notifications go
+  through an SNS topic with an email subscription — CloudWatch alarms can
+  only target an SNS ARN, not a raw email address directly. The email
+  subscription requires a one-time manual confirmation click; Terraform
+  can create it but can't confirm it for you.
 - The S3 state bucket and a billing budget are created by a small,
   separate one-time bootstrap step, intentionally **not** part of this
   repo (it's tied to one specific AWS account and has no bearing on how
@@ -191,7 +198,9 @@ terraform apply
 `terraform apply` outputs `public_ip` and `app_url` — the board is reachable
 there once `user_data` finishes (a couple of minutes after the instance
 launches; check `/var/log/cloud-init-output.log` on the instance if it
-isn't up yet).
+isn't up yet). Check `alert_email`'s inbox too — AWS sends an SNS
+subscription confirmation that must be clicked before the health alarm
+actually delivers anything.
 
 ```
 terraform destroy
@@ -212,6 +221,7 @@ untouched — their lifecycle is intentionally independent of the app stack's.
 | `key_pair_name` | `railcheck-key-pair` | must already exist in the target region |
 | `ssh_allowed_cidr` | `0.0.0.0/0` | narrow to your own IP/32 to lock SSH down further |
 | `repo_url` | this repo's URL | override if deploying from a fork |
+| `alert_email` | *(required, no default)* | subscribed to the CloudWatch health alarm; set via `terraform.tfvars` (see `terraform.tfvars.example`) |
 
 ## API reference
 
