@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RailCheck — Nigerian payment rail status</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --healthy: #1a7f37; --degraded: #9a6700; --down: #cf222e; --unknown: #6e7781;
+  }
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #8884; }
+  .badge { font-weight: 600; }
+  .healthy { color: var(--healthy); }
+  .degraded { color: var(--degraded); }
+  .down { color: var(--down); }
+  .unknown { color: var(--unknown); }
+  form { display: flex; flex-direction: column; gap: 0.6rem; max-width: 20rem; }
+  fieldset { border: 1px solid #8884; border-radius: 6px; }
+  .flash { padding: 0.6rem 0.8rem; border-radius: 6px; margin-bottom: 1rem; }
+  .flash.ok { background: color-mix(in srgb, var(--healthy) 15%, transparent); }
+  .flash.error { background: color-mix(in srgb, var(--down) 15%, transparent); }
+</style>
+</head>
+<body>
+<h1>RailCheck</h1>
+<p>Crowdsourced status for Nigerian bank &amp; fintech transfers, last updated live.</p>
+
+{% if flash == "ok" %}
+  <p class="flash ok">Report received. Thanks for helping keep this accurate.</p>
+{% elif flash == "rate_limited" %}
+  <p class="flash error">You've reported very recently — please wait a bit before reporting again.</p>
+{% elif flash == "unknown_rail" %}
+  <p class="flash error">That rail wasn't recognized.</p>
+{% endif %}
+
+<table>
+  <thead>
+    <tr><th>Rail</th><th>Last hour</th><th>Last 24h</th></tr>
+  </thead>
+  <tbody>
+    {% for rail in rails %}
+    <tr>
+      <td>{{ rail.name }}</td>
+      <td><span class="badge {{ rail.status_1h }}">{{ rail.status_1h }}</span> <small>({{ rail.reports_1h }})</small></td>
+      <td><span class="badge {{ rail.status_24h }}">{{ rail.status_24h }}</span> <small>({{ rail.reports_24h }})</small></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Report a transfer</h2>
+<form method="post" action="/reports">
+  <label for="rail_slug">Bank / fintech</label>
+  <select name="rail_slug" id="rail_slug" required>
+    <optgroup label="Banks">
+      {% for rail in rails if rail.kind == "bank" %}
+      <option value="{{ rail.slug }}">{{ rail.name }}</option>
+      {% endfor %}
+    </optgroup>
+    <optgroup label="Fintechs">
+      {% for rail in rails if rail.kind == "fintech" %}
+      <option value="{{ rail.slug }}">{{ rail.name }}</option>
+      {% endfor %}
+    </optgroup>
+  </select>
+
+  <fieldset>
+    <legend>What happened?</legend>
+    {% for s in statuses %}
+    <label><input type="radio" name="status" value="{{ s }}" required> {{ s }}</label>
+    {% endfor %}
+  </fieldset>
+
+  <label for="channel">Channel (optional)</label>
+  <select name="channel" id="channel">
+    <option value="">—</option>
+    {% for c in channels %}
+    <option value="{{ c }}">{{ c }}</option>
+    {% endfor %}
+  </select>
+
+  <button type="submit">Submit report</button>
+</form>
+</body>
+</html>
