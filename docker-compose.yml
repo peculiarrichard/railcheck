@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: railcheck
       POSTGRES_PASSWORD: railcheck
@@ -15,6 +16,7 @@ services:
 
   app:
     build: .
+    restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+asyncpg://railcheck:railcheck@db:5432/railcheck
       RATE_LIMIT_WINDOW_SECONDS: 30

@@ -16,3 +16,10 @@ __pycache__/
 !*.tfvars.example
 crash.log
 crash.*.log
+
+# Account-level bootstrap (state bucket + budget) is operator-specific,
+# tied to one AWS account, and irrelevant to running the app itself.
+terraform/bootstrap/
+
+# Internal build/teaching notes, not part of the shipped project.
+docs/

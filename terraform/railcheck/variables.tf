@@ -27,3 +27,9 @@ variable "ssh_allowed_cidr" {
   description = "CIDR allowed to reach port 22. The doc's v1 architecture keeps this open; narrow it to your own IP/32 if you want SSH locked down further."
   default     = "0.0.0.0/0"
 }
+
+variable "repo_url" {
+  type        = string
+  description = "Public GitHub repo the instance clones at boot to get the app code"
+  default     = "https://github.com/peculiarrichard/railcheck.git"
+}
